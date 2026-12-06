@@ -4,10 +4,11 @@ import { MetricCard } from "@/components/dashboard/MetricCard"
 import { RecentActivity } from "@/components/dashboard/RecentActivity"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { useAuth } from "@/auth/useAuth"
-import { metrics } from "@/data/placeholder"
+import { useDashboardMetrics } from "@/hooks/useDashboardMetrics"
 
 export default function Overview() {
-  const { profile } = useAuth()
+  const { profile, role } = useAuth()
+  const metrics = useDashboardMetrics(role)
   const firstName = profile?.full_name.split(" ")[0]
   return (
     <>
@@ -15,9 +16,9 @@ export default function Overview() {
         title="Overview"
         description={`Welcome back${firstName ? `, ${firstName}` : ""}. Here's what's happening across your care operations today.`}
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={`grid gap-4 sm:grid-cols-2 ${metrics.length === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         {metrics.map((m) => (
-          <MetricCard key={m.label} {...m} />
+          <MetricCard key={m.id} label={m.label} caption={m.caption} icon={m.icon} result={m.result} />
         ))}
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
