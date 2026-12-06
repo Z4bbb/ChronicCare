@@ -12,6 +12,7 @@ export default function Overview() {
         title="Overview"
         description={`Welcome back, ${currentUser.name.split(" ")[0]}. Here's what's happening across your care operations today.`}
       />
+      <SupabaseConnectionTest />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((m) => (
           <MetricCard key={m.label} {...m} />
