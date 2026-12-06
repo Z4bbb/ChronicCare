@@ -43,9 +43,3 @@ export const recentActivity = [
   { id: 4, kind: "patient" as ActivityKind, text: "New patient enrolled: Sofia Alvarez", time: "4 hr ago" },
   { id: 5, kind: "task" as ActivityKind, text: "Care plan updated for James Okafor", time: "Yesterday" },
 ]
-
-export const currentUser = {
-  name: "Alex Morgan",
-  role: "Operations Manager",
-  initials: "AM",
-}

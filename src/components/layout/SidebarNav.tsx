@@ -1,11 +1,16 @@
 import { NavLink } from "react-router-dom"
 import { cn } from "cn"
+import { canAccess } from "@/auth/roles"
+import { useAuth } from "@/auth/useAuth"
 import { navItems } from "@/config/navigation"
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { role } = useAuth()
+  const visibleItems = navItems.filter((item) => canAccess(role, item.roles))
+
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {navItems.map(({ label, to, icon: Icon }) => (
+      {visibleItems.map(({ label, to, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
