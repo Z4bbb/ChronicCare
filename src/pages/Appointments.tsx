@@ -1,9 +1,10 @@
 import { useState } from "react"
-import { CircleAlert } from "lucide-react"
+import { CalendarPlus, CircleAlert, CircleCheck } from "lucide-react"
 import { useAuth } from "@/auth/useAuth"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { AppointmentFilters } from "@/components/appointments/AppointmentFilters"
 import { AppointmentList } from "@/components/appointments/AppointmentList"
+import { ScheduleAppointmentSheet } from "@/components/appointments/ScheduleAppointmentSheet"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { PatientPagination } from "@/components/patients/PatientPagination"
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,8 @@ export default function Appointments() {
   const [dateTo, setDateTo] = useState("")
   const [employeeId, setEmployeeId] = useState("")
   const [attempt, setAttempt] = useState(0)
+  const [scheduling, setScheduling] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
   const type = useDebouncedValue(typeInput, SEARCH_DEBOUNCE_MS).trim()
 
@@ -88,7 +91,32 @@ export default function Appointments() {
             ? "Browse and search all patient appointments, newest first."
             : "Browse and search the appointments assigned to you, newest first."
         }
+        actions={
+          isManagement ? (
+            <Button type="button" size="lg" onClick={() => setScheduling(true)}>
+              <CalendarPlus aria-hidden /> Schedule appointment
+            </Button>
+          ) : undefined
+        }
       />
+
+      {isManagement && (
+        <ScheduleAppointmentSheet
+          open={scheduling}
+          onOpenChange={setScheduling}
+          onScheduled={(message) => {
+            setNotice(message)
+            setAttempt((n) => n + 1) // reload the list; the new appointment is on the page that fits the sort
+          }}
+        />
+      )}
+
+      {notice && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span>{notice}</span>
+        </p>
+      )}
 
       <AppointmentFilters
         search={searchInput}

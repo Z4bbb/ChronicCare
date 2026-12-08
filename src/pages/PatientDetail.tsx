@@ -1,12 +1,14 @@
 import { useState } from "react"
-import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react"
+import { ArrowLeft, CalendarPlus, CircleAlert, CircleCheck } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { useAuth } from "@/auth/useAuth"
+import { ScheduleAppointmentSheet } from "@/components/appointments/ScheduleAppointmentSheet"
 import { ActivityTimeline } from "@/components/patients/ActivityTimeline"
 import { AppointmentHistory } from "@/components/patients/AppointmentHistory"
 import { PatientOverview } from "@/components/patients/PatientOverview"
 import { TaskHistory } from "@/components/patients/TaskHistory"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAsyncResult } from "@/hooks/useAsyncResult"
 import { fetchPatient } from "@/lib/patientDetail"
@@ -27,6 +29,7 @@ export default function PatientDetail() {
   // Bumping reloads re-runs the load (and remounts the history sections, so the new
   // activity entry appears). The success notice lives here because that remount clears the sections.
   const [reloads, setReloads] = useState(0)
+  const [scheduling, setScheduling] = useState(false)
   const [notice, setNotice] = useState<{ patientId: string; text: string } | null>(null)
   const state = useAsyncResult(`${id}:${reloads}`, () => fetchPatient(id))
   // Narrowed copy for use inside callbacks (TypeScript drops the narrowing there).
@@ -67,11 +70,29 @@ export default function PatientDetail() {
       {/* History sections mount (and query) only once the patient record has loaded. */}
       {state.status === "ready" && state.data !== null && (
         <>
-          <div className="mb-6">
-            <h1 className="text-xl font-semibold tracking-tight">
-              {`${state.data.firstName} ${state.data.lastName}`.trim()}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">Patient code {state.data.patientCode}</p>
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight">
+                {`${state.data.firstName} ${state.data.lastName}`.trim()}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">Patient code {state.data.patientCode}</p>
+            </div>
+            {canManageCoordinator && (
+              <>
+                <Button type="button" onClick={() => setScheduling(true)}>
+                  <CalendarPlus aria-hidden /> Schedule appointment
+                </Button>
+                <ScheduleAppointmentSheet
+                  open={scheduling}
+                  onOpenChange={setScheduling}
+                  fixedPatientId={state.data.id}
+                  onScheduled={(text) => {
+                    setNotice({ patientId: state.data?.id ?? "", text })
+                    setReloads((n) => n + 1) // remounts the appointment history and activity timeline
+                  }}
+                />
+              </>
+            )}
           </div>
           {notice?.patientId === state.data.id && (
             <p
