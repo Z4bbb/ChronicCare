@@ -1,8 +1,11 @@
+import { useState } from "react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { calculateAge, formatDate, formatPlainDate } from "@/lib/datetime"
 import type { PatientDetail } from "@/lib/patientDetail"
+import { CoordinatorEditor } from "./CoordinatorEditor"
 import { PatientStatusBadge } from "./badges"
 
 const dash = <span className="text-muted-foreground">—</span>
@@ -25,7 +28,16 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-export function PatientOverview({ patient: p }: { patient: PatientDetail }) {
+interface PatientOverviewProps {
+  patient: PatientDetail
+  /** Owners and managers only: shows the "Change coordinator" control. */
+  canManageCoordinator?: boolean
+  /** Called after a successful coordinator change so the page can reload. */
+  onCoordinatorChanged?: (message: string) => void
+}
+
+export function PatientOverview({ patient: p, canManageCoordinator = false, onCoordinatorChanged }: PatientOverviewProps) {
+  const [editingCoordinator, setEditingCoordinator] = useState(false)
   const age = calculateAge(p.dateOfBirth)
   const dob = formatPlainDate(p.dateOfBirth)
   const enrolled = formatPlainDate(p.enrollmentDate)
@@ -100,6 +112,26 @@ export function PatientOverview({ patient: p }: { patient: PatientDetail }) {
                 </li>
               ))}
             </ul>
+          )}
+
+          {canManageCoordinator && (
+            <div className="mt-4 border-t pt-4">
+              {editingCoordinator ? (
+                <CoordinatorEditor
+                  patientId={p.id}
+                  currentEmployeeId={p.coordinators[0]?.employeeId ?? null}
+                  onCancel={() => setEditingCoordinator(false)}
+                  onSaved={(message) => {
+                    setEditingCoordinator(false)
+                    onCoordinatorChanged?.(message)
+                  }}
+                />
+              ) : (
+                <Button type="button" variant="outline" size="sm" onClick={() => setEditingCoordinator(true)}>
+                  {p.coordinators.length === 0 ? "Assign coordinator" : "Change coordinator"}
+                </Button>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>

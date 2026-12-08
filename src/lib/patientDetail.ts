@@ -15,6 +15,8 @@ export interface PatientCondition {
 
 export interface PatientCoordinator {
   assignmentId: string
+  /** The coordinator's profile id (patient_assignments.employee_id). */
+  employeeId: string
   assignedAt: string | null
   /** null when the assignment is visible but the coordinator's profile isn't readable under RLS. */
   name: string | null
@@ -54,7 +56,12 @@ interface RawPatient {
   notes: string | null
   patient_conditions: { conditions: RawCondition | RawCondition[] | null }[] | null
   patient_assignments:
-    | { id: string; assigned_at: string | null; employee: { full_name: string } | { full_name: string }[] | null }[]
+    | {
+        id: string
+        employee_id: string
+        assigned_at: string | null
+        employee: { full_name: string } | { full_name: string }[] | null
+      }[]
     | null
 }
 
@@ -74,10 +81,12 @@ export async function fetchPatient(id: string): Promise<PatientDetail | null> {
     .select(
       "id, patient_code, first_name, last_name, status, date_of_birth, contact_number, email, enrollment_date, notes, " +
         "patient_conditions(conditions(id, condition_name, description)), " +
-        "patient_assignments(id, assigned_at, employee:profiles!employee_id(full_name))"
+        "patient_assignments(id, employee_id, assigned_at, employee:profiles!employee_id(full_name))"
     )
     .eq("id", id)
+    // An active assignment is status = 'active' AND ended_at IS NULL (same rule as the database's unique index).
     .eq("patient_assignments.status", "active")
+    .is("patient_assignments.ended_at", null)
     .maybeSingle()
   if (error) throw new Error(error.message)
   if (!data) return null
@@ -101,10 +110,53 @@ export async function fetchPatient(id: string): Promise<PatientDetail | null> {
       .sort((a, b) => a.name.localeCompare(b.name)),
     coordinators: (row.patient_assignments ?? []).map((a) => ({
       assignmentId: a.id,
+      employeeId: a.employee_id,
       assignedAt: a.assigned_at,
       name: one(a.employee)?.full_name ?? null,
     })),
   }
+}
+
+// ---------- Coordinator change ----------
+
+/** Carries a message that is safe to show to the user. */
+export class CoordinatorChangeError extends Error {}
+
+const COORDINATOR_UNAVAILABLE =
+  "The selected care coordinator is no longer available. Please choose another coordinator."
+
+function describeCoordinatorError(error: { message: string; code?: string }, assigning: boolean): string {
+  switch (error.code) {
+    case "28000":
+      return "Your session has expired. Please sign in again."
+    case "42501":
+      return "You don't have permission to change care coordinators."
+    case "22023":
+      return assigning ? COORDINATOR_UNAVAILABLE : "The request wasn't valid. Reload the page and try again."
+    case "P0002":
+      return "This patient no longer exists or you don't have access to it."
+    case "23505":
+      return "The coordinator was changed by someone else. Reload the page and try again."
+    case "PGRST202":
+      return "Changing coordinators isn't available right now. Contact your administrator."
+    default:
+      return /failed to fetch|network/i.test(error.message)
+        ? "Unable to reach the server. Check your connection and try again."
+        : "We couldn't change the care coordinator. Please try again."
+  }
+}
+
+/**
+ * Assigns, replaces or (employeeId = null) removes the patient's active coordinator through
+ * the reassign_patient_coordinator RPC. The database ends the previous assignment, creates
+ * the new one and writes the activity log in a single call. Throws CoordinatorChangeError.
+ */
+export async function reassignCoordinator(patientId: string, employeeId: string | null): Promise<void> {
+  const { error } = await supabase.rpc("reassign_patient_coordinator", {
+    p_patient_id: patientId,
+    p_employee_id: employeeId,
+  })
+  if (error) throw new CoordinatorChangeError(describeCoordinatorError(error, employeeId !== null))
 }
 
 // ---------- Paged history sections ----------

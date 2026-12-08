@@ -1,5 +1,8 @@
-import { ArrowLeft, CircleAlert } from "lucide-react"
+import { useState } from "react"
+import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
+import { MANAGEMENT_ROLES } from "@/auth/roles"
+import { useAuth } from "@/auth/useAuth"
 import { ActivityTimeline } from "@/components/patients/ActivityTimeline"
 import { AppointmentHistory } from "@/components/patients/AppointmentHistory"
 import { PatientOverview } from "@/components/patients/PatientOverview"
@@ -18,7 +21,16 @@ function BackLink() {
 
 export default function PatientDetail() {
   const { id = "" } = useParams()
-  const state = useAsyncResult(id, () => fetchPatient(id))
+  const { role } = useAuth()
+  const canManageCoordinator = role !== null && MANAGEMENT_ROLES.includes(role)
+
+  // Bumping reloads re-runs the load (and remounts the history sections, so the new
+  // activity entry appears). The success notice lives here because that remount clears the sections.
+  const [reloads, setReloads] = useState(0)
+  const [notice, setNotice] = useState<{ patientId: string; text: string } | null>(null)
+  const state = useAsyncResult(`${id}:${reloads}`, () => fetchPatient(id))
+  // Narrowed copy for use inside callbacks (TypeScript drops the narrowing there).
+  const loadedPatientId = state.status === "ready" ? (state.data?.id ?? null) : null
 
   return (
     <>
@@ -61,9 +73,25 @@ export default function PatientDetail() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">Patient code {state.data.patientCode}</p>
           </div>
+          {notice?.patientId === state.data.id && (
+            <p
+              role="status"
+              className="mb-4 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm"
+            >
+              <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span>{notice.text}</span>
+            </p>
+          )}
           <div className="grid gap-4 lg:grid-cols-5">
             <div className="lg:col-span-2">
-              <PatientOverview patient={state.data} />
+              <PatientOverview
+                patient={state.data}
+                canManageCoordinator={canManageCoordinator}
+                onCoordinatorChanged={(text) => {
+                  setNotice(loadedPatientId ? { patientId: loadedPatientId, text } : null)
+                  setReloads((n) => n + 1)
+                }}
+              />
             </div>
             <div className="flex flex-col gap-4 lg:col-span-3">
               <AppointmentHistory patientId={state.data.id} />
