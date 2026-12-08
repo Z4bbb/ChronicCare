@@ -5,6 +5,7 @@ import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { ProtectedRoute } from "@/auth/ProtectedRoute"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { navItems } from "@/config/navigation"
+import Appointments from "@/pages/Appointments"
 import ComingSoon from "@/pages/ComingSoon"
 import Login from "@/pages/Login"
 import Overview from "@/pages/Overview"
@@ -15,6 +16,7 @@ import Patients from "@/pages/Patients"
 // Built pages by route; anything not listed still shows the placeholder.
 const pages: Record<string, ReactNode> = {
   "/patients": <Patients />,
+  "/appointments": <Appointments />,
 }
 
 export default function App() {
