@@ -115,7 +115,14 @@ export default function PatientDetail() {
               />
             </div>
             <div className="flex flex-col gap-4 lg:col-span-3">
-              <AppointmentHistory patientId={state.data.id} />
+              <AppointmentHistory
+                patientId={state.data.id}
+                isManagement={canManageCoordinator}
+                onUpdated={(text) => {
+                  setNotice({ patientId: state.data?.id ?? "", text })
+                  setReloads((n) => n + 1) // remounts the appointment history and activity timeline
+                }}
+              />
               <TaskHistory patientId={state.data.id} />
               <ActivityTimeline patientId={state.data.id} />
             </div>

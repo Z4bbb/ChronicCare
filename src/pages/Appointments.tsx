@@ -3,6 +3,7 @@ import { CalendarPlus, CircleAlert, CircleCheck } from "lucide-react"
 import { useAuth } from "@/auth/useAuth"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { AppointmentFilters } from "@/components/appointments/AppointmentFilters"
+import { AppointmentDetailSheet } from "@/components/appointments/AppointmentDetailSheet"
 import { AppointmentList } from "@/components/appointments/AppointmentList"
 import { ScheduleAppointmentSheet } from "@/components/appointments/ScheduleAppointmentSheet"
 import { PageHeader } from "@/components/layout/PageHeader"
@@ -29,6 +30,7 @@ export default function Appointments() {
   const [attempt, setAttempt] = useState(0)
   const [scheduling, setScheduling] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
   const type = useDebouncedValue(typeInput, SEARCH_DEBOUNCE_MS).trim()
 
@@ -111,6 +113,19 @@ export default function Appointments() {
         />
       )}
 
+      <AppointmentDetailSheet
+        open={selectedId !== null}
+        appointmentId={selectedId}
+        isManagement={isManagement}
+        onOpenChange={(open) => {
+          if (!open) setSelectedId(null)
+        }}
+        onUpdated={(message) => {
+          setNotice(message)
+          setAttempt((n) => n + 1) // reload the list with the saved values
+        }}
+      />
+
       {notice && (
         <p role="status" className="mb-4 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -178,7 +193,7 @@ export default function Appointments() {
           </p>
         )}
 
-        {state.status === "ready" && state.data.rows.length > 0 && <AppointmentList rows={state.data.rows} />}
+        {state.status === "ready" && state.data.rows.length > 0 && <AppointmentList rows={state.data.rows} onSelect={setSelectedId} />}
 
         {state.status === "ready" && state.data.total > 0 && (
           <PatientPagination

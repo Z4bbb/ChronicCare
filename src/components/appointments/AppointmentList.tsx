@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import type { AppointmentRow } from "@/lib/appointments"
 import { formatDateTime, humanize } from "@/lib/datetime"
 import { AppointmentStatusBadge } from "@/components/patients/badges"
+import { Button } from "@/components/ui/button"
 
 const dash = <span className="text-muted-foreground">—</span>
 const linkClass = "rounded-sm hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -27,7 +28,7 @@ function Employee({ row }: { row: AppointmentRow }): ReactNode {
 const typeLabel = (r: AppointmentRow) => (r.type?.trim() ? humanize(r.type) : "Appointment")
 const when = (r: AppointmentRow): ReactNode => formatDateTime(r.date) || dash
 
-export function AppointmentList({ rows }: { rows: AppointmentRow[] }) {
+export function AppointmentList({ rows, onSelect }: { rows: AppointmentRow[]; onSelect: (id: string) => void }) {
   return (
     <>
       {/* Desktop table */}
@@ -40,6 +41,7 @@ export function AppointmentList({ rows }: { rows: AppointmentRow[] }) {
               <th scope="col" className="px-4 py-2.5 font-medium">Type</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Assigned employee</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
+              <th scope="col" className="px-4 py-2.5 font-medium"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -50,6 +52,11 @@ export function AppointmentList({ rows }: { rows: AppointmentRow[] }) {
                 <td className="px-4 py-3">{typeLabel(r)}</td>
                 <td className="px-4 py-3"><Employee row={r} /></td>
                 <td className="px-4 py-3"><AppointmentStatusBadge status={r.status} /></td>
+                <td className="px-4 py-3 text-right">
+                  <Button type="button" variant="outline" size="sm" onClick={() => onSelect(r.id)}>
+                    Details
+                  </Button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -68,6 +75,9 @@ export function AppointmentList({ rows }: { rows: AppointmentRow[] }) {
             <p className="text-xs text-muted-foreground">
               {when(r)} · <Employee row={r} />
             </p>
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onSelect(r.id)}>
+              Details
+            </Button>
           </li>
         ))}
       </ul>
