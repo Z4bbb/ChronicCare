@@ -1,0 +1,58 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(supabase --version)",
+      "Bash(supabase migration list:*)",
+      "Bash(supabase migration new:*)",
+      "Bash(supabase projects list:*)",
+      "Bash(supabase status:*)",
+      "Bash(supabase db lint:*)",
+      "Bash(supabase db diff:*)",
+      "PowerShell(supabase --version)",
+      "PowerShell(supabase migration list:*)",
+      "PowerShell(supabase migration new:*)",
+      "PowerShell(supabase projects list:*)",
+      "PowerShell(supabase status:*)",
+      "PowerShell(supabase db lint:*)",
+      "PowerShell(supabase db diff:*)"
+    ],
+    "ask": [
+      "Bash(supabase db push:*)",
+      "Bash(supabase db pull:*)",
+      "Bash(supabase migration repair:*)",
+      "Bash(supabase migration up:*)",
+      "Bash(supabase link:*)",
+      "Bash(supabase unlink:*)",
+      "Bash(supabase functions deploy:*)",
+      "Bash(supabase secrets:*)",
+      "Bash(supabase config push:*)",
+      "PowerShell(supabase db push:*)",
+      "PowerShell(supabase db pull:*)",
+      "PowerShell(supabase migration repair:*)",
+      "PowerShell(supabase migration up:*)",
+      "PowerShell(supabase link:*)",
+      "PowerShell(supabase unlink:*)",
+      "PowerShell(supabase functions deploy:*)",
+      "PowerShell(supabase secrets:*)",
+      "PowerShell(supabase config push:*)"
+    ],
+    "deny": [
+      "Bash(supabase db reset:*)",
+      "Bash(supabase projects delete:*)",
+      "Bash(supabase branches delete:*)",
+      "Bash(supabase orgs delete:*)",
+      "Bash(supabase functions delete:*)",
+      "Bash(supabase db push --yes:*)",
+      "Bash(supabase db push -y:*)",
+      "Bash(supabase db push --include-all:*)",
+      "PowerShell(supabase db reset:*)",
+      "PowerShell(supabase projects delete:*)",
+      "PowerShell(supabase branches delete:*)",
+      "PowerShell(supabase orgs delete:*)",
+      "PowerShell(supabase functions delete:*)",
+      "PowerShell(supabase db push --yes:*)",
+      "PowerShell(supabase db push -y:*)",
+      "PowerShell(supabase db push --include-all:*)"
+    ]
+  }
+}

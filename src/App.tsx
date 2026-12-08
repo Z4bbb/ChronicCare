@@ -1,11 +1,21 @@
+import type { ReactNode } from "react"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 import { AuthProvider } from "@/auth/AuthProvider"
+import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { ProtectedRoute } from "@/auth/ProtectedRoute"
 import { AppLayout } from "@/components/layout/AppLayout"
 import { navItems } from "@/config/navigation"
 import ComingSoon from "@/pages/ComingSoon"
 import Login from "@/pages/Login"
 import Overview from "@/pages/Overview"
+import PatientDetail from "@/pages/PatientDetail"
+import PatientRegister from "@/pages/PatientRegister"
+import Patients from "@/pages/Patients"
+
+// Built pages by route; anything not listed still shows the placeholder.
+const pages: Record<string, ReactNode> = {
+  "/patients": <Patients />,
+}
 
 export default function App() {
   return (
@@ -16,6 +26,17 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route index element={<Overview />} />
+              {/* Static segment: React Router ranks it above /patients/:id, so "new" is never read as an id. */}
+              <Route
+                path="/patients/new"
+                element={
+                  <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
+                    <PatientRegister />
+                  </ProtectedRoute>
+                }
+              />
+              {/* Any signed-in role; RLS decides which patients are visible. */}
+              <Route path="/patients/:id" element={<PatientDetail />} />
               {navItems
                 .filter((item) => item.to !== "/")
                 .map((item) => (
@@ -25,7 +46,7 @@ export default function App() {
                     element={
                       // Role restrictions come from config/navigation.ts (single source of truth).
                       <ProtectedRoute allowedRoles={item.roles}>
-                        <ComingSoon title={item.label} />
+                        {pages[item.to] ?? <ComingSoon title={item.label} />}
                       </ProtectedRoute>
                     }
                   />

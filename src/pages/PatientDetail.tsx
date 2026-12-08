@@ -1,0 +1,78 @@
+import { ArrowLeft, CircleAlert } from "lucide-react"
+import { Link, useParams } from "react-router-dom"
+import { ActivityTimeline } from "@/components/patients/ActivityTimeline"
+import { AppointmentHistory } from "@/components/patients/AppointmentHistory"
+import { PatientOverview } from "@/components/patients/PatientOverview"
+import { TaskHistory } from "@/components/patients/TaskHistory"
+import { Card, CardContent } from "@/components/ui/card"
+import { useAsyncResult } from "@/hooks/useAsyncResult"
+import { fetchPatient } from "@/lib/patientDetail"
+
+function BackLink() {
+  return (
+    <Link to="/patients" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <ArrowLeft className="size-4" aria-hidden /> Back to patients
+    </Link>
+  )
+}
+
+export default function PatientDetail() {
+  const { id = "" } = useParams()
+  const state = useAsyncResult(id, () => fetchPatient(id))
+
+  return (
+    <>
+      <BackLink />
+
+      {state.status === "loading" && (
+        <div role="status" aria-label="Loading patient" className="space-y-4">
+          <div className="h-7 w-1/3 animate-pulse rounded bg-muted" />
+          <div className="h-48 animate-pulse rounded-xl bg-muted" />
+        </div>
+      )}
+
+      {/* A real failure (network, permissions error, ...) is distinct from a missing/inaccessible record. */}
+      {state.status === "error" && (
+        <Card>
+          <CardContent role="alert" className="flex items-start gap-2 text-sm text-destructive">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>Couldn't load this patient. {state.message}</span>
+          </CardContent>
+        </Card>
+      )}
+
+      {state.status === "ready" && state.data === null && (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <p className="font-medium">Patient not found</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              This patient doesn't exist or you don't have access to it.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* History sections mount (and query) only once the patient record has loaded. */}
+      {state.status === "ready" && state.data !== null && (
+        <>
+          <div className="mb-6">
+            <h1 className="text-xl font-semibold tracking-tight">
+              {`${state.data.firstName} ${state.data.lastName}`.trim()}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">Patient code {state.data.patientCode}</p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+              <PatientOverview patient={state.data} />
+            </div>
+            <div className="flex flex-col gap-4 lg:col-span-3">
+              <AppointmentHistory patientId={state.data.id} />
+              <TaskHistory patientId={state.data.id} />
+              <ActivityTimeline patientId={state.data.id} />
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  )
+}

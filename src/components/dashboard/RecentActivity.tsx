@@ -1,30 +1,8 @@
-import {
-  Activity,
-  Calendar,
-  CheckSquare,
-  CircleAlert,
-  ClipboardCheck,
-  Phone,
-  type LucideIcon,
-} from "lucide-react"
+import { CircleAlert } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useRecentActivity } from "@/hooks/useRecentActivity"
+import { describeActivityType as describeType } from "@/lib/activityTypes"
 import { formatActivityTime } from "@/lib/recentActivity"
-
-const activityTypes: Record<string, { label: string; icon: LucideIcon }> = {
-  appointment_scheduled: { label: "Appointment scheduled", icon: Calendar },
-  engagement_review: { label: "Engagement review", icon: ClipboardCheck },
-  patient_contact: { label: "Patient contact", icon: Phone },
-  task_completed: { label: "Task completed", icon: CheckSquare },
-}
-
-/** Known types get a friendly label; unknown ones are humanised ("some_type" -> "Some type"). */
-function describeType(type: string) {
-  const known = activityTypes[type]
-  if (known) return known
-  const text = type.replace(/_/g, " ").trim()
-  return { label: text ? text.charAt(0).toUpperCase() + text.slice(1) : "Activity", icon: Activity }
-}
 
 export function RecentActivity() {
   const state = useRecentActivity()
