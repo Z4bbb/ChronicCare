@@ -25,5 +25,5 @@ export const navItems: NavItem[] = [
   { label: "Tasks", to: "/tasks", icon: CheckSquare },
   { label: "Employees", to: "/employees", icon: UserCog, roles: MANAGEMENT_ROLES },
   { label: "Reports", to: "/reports", icon: FileBarChart, roles: MANAGEMENT_ROLES },
-  { label: "Settings", to: "/settings", icon: Settings, roles: MANAGEMENT_ROLES },
+  { label: "Settings", to: "/settings", icon: Settings },
 ]
