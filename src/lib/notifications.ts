@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, ClipboardList, type LucideIcon } from "lucide-react"
+import { AlarmClock, Bell, CalendarClock, ClipboardList, type LucideIcon } from "lucide-react"
 import { parseOpenId } from "@/lib/openParam"
 import { supabase } from "@/lib/supabase"
 
@@ -135,6 +135,7 @@ export function notificationLink(n: Pick<NotificationItem, "entityType" | "entit
 const icons: Record<string, LucideIcon> = {
   task_assigned: ClipboardList,
   appointment_assigned: CalendarClock,
+  appointment_reminder: AlarmClock,
 }
 
 export const notificationIcon = (type: string): LucideIcon => icons[type] ?? Bell
