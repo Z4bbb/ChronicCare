@@ -12,11 +12,13 @@ import Overview from "@/pages/Overview"
 import PatientDetail from "@/pages/PatientDetail"
 import PatientRegister from "@/pages/PatientRegister"
 import Patients from "@/pages/Patients"
+import Tasks from "@/pages/Tasks"
 
 // Built pages by route; anything not listed still shows the placeholder.
 const pages: Record<string, ReactNode> = {
   "/patients": <Patients />,
   "/appointments": <Appointments />,
+  "/tasks": <Tasks />,
 }
 
 export default function App() {

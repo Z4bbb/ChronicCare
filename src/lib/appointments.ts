@@ -73,7 +73,7 @@ function toRow(raw: RawAppointment): AppointmentRow {
 }
 
 /** Midnight (Manila, UTC+8, no DST) at the start of a YYYY-MM-DD date, as an ISO instant. */
-function manilaDayStart(dateKey: string, addDays = 0): string {
+export function manilaDayStart(dateKey: string, addDays = 0): string {
   const [y, m, d] = dateKey.split("-").map(Number)
   const utc = new Date(Date.UTC(y, m - 1, d + addDays))
   const key = utc.toISOString().slice(0, 10)
