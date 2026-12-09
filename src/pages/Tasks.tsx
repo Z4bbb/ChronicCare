@@ -1,9 +1,10 @@
 import { useState } from "react"
-import { CircleAlert } from "lucide-react"
+import { CircleAlert, CircleCheck, Plus } from "lucide-react"
 import { useAuth } from "@/auth/useAuth"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { PatientPagination } from "@/components/patients/PatientPagination"
+import { CreateTaskSheet } from "@/components/tasks/CreateTaskSheet"
 import { TaskFilters } from "@/components/tasks/TaskFilters"
 import { TaskList } from "@/components/tasks/TaskList"
 import { Button } from "@/components/ui/button"
@@ -28,6 +29,8 @@ export default function Tasks() {
   const [dateTo, setDateTo] = useState("")
   const [employeeId, setEmployeeId] = useState("")
   const [attempt, setAttempt] = useState(0)
+  const [creating, setCreating] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
   const patient = useDebouncedValue(patientInput, SEARCH_DEBOUNCE_MS).trim()
 
@@ -103,7 +106,33 @@ export default function Tasks() {
             ? "Browse and search all tasks, earliest due date first."
             : "Browse and search the tasks assigned to you, earliest due date first."
         }
+        actions={
+          isManagement ? (
+            <Button type="button" size="lg" onClick={() => setCreating(true)}>
+              <Plus aria-hidden /> Create task
+            </Button>
+          ) : undefined
+        }
       />
+
+      {isManagement && (
+        <CreateTaskSheet
+          open={creating}
+          onOpenChange={setCreating}
+          onCreated={(message) => {
+            // Filters and page are kept; the new task may sit outside the current view.
+            setNotice(filtersApplied ? `${message} It may not appear while filters are applied.` : message)
+            setAttempt((n) => n + 1)
+          }}
+        />
+      )}
+
+      {notice && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span>{notice}</span>
+        </p>
+      )}
 
       <TaskFilters
         search={searchInput}
