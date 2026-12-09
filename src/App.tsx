@@ -7,6 +7,7 @@ import { AppLayout } from "@/components/layout/AppLayout"
 import { navItems } from "@/config/navigation"
 import Appointments from "@/pages/Appointments"
 import ComingSoon from "@/pages/ComingSoon"
+import Employees from "@/pages/Employees"
 import Login from "@/pages/Login"
 import Overview from "@/pages/Overview"
 import PatientDetail from "@/pages/PatientDetail"
@@ -20,6 +21,7 @@ const pages: Record<string, ReactNode> = {
   "/patients": <Patients />,
   "/appointments": <Appointments />,
   "/tasks": <Tasks />,
+  "/employees": <Employees />,
   "/reports": <Reports />,
 }
 
