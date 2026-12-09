@@ -5,6 +5,7 @@ import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { PatientPagination } from "@/components/patients/PatientPagination"
 import { CreateTaskSheet } from "@/components/tasks/CreateTaskSheet"
+import { TaskDetailSheet } from "@/components/tasks/TaskDetailSheet"
 import { TaskFilters } from "@/components/tasks/TaskFilters"
 import { TaskList } from "@/components/tasks/TaskList"
 import { Button } from "@/components/ui/button"
@@ -31,6 +32,7 @@ export default function Tasks() {
   const [attempt, setAttempt] = useState(0)
   const [creating, setCreating] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
   const patient = useDebouncedValue(patientInput, SEARCH_DEBOUNCE_MS).trim()
 
@@ -127,6 +129,20 @@ export default function Tasks() {
         />
       )}
 
+      <TaskDetailSheet
+        open={selectedId !== null}
+        taskId={selectedId}
+        isManagement={isManagement}
+        onOpenChange={(open) => {
+          if (!open) setSelectedId(null)
+        }}
+        onUpdated={(message) => {
+          // Filters and page are kept; the list reloads with the saved values.
+          setNotice(message)
+          setAttempt((n) => n + 1)
+        }}
+      />
+
       {notice && (
         <p role="status" className="mb-4 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -198,7 +214,7 @@ export default function Tasks() {
           </p>
         )}
 
-        {state.status === "ready" && state.data.rows.length > 0 && <TaskList rows={state.data.rows} />}
+        {state.status === "ready" && state.data.rows.length > 0 && <TaskList rows={state.data.rows} onSelect={setSelectedId} />}
 
         {state.status === "ready" && state.data.total > 0 && (
           <PatientPagination

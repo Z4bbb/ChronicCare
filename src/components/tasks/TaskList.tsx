@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/patients/badges"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { formatDateTime } from "@/lib/datetime"
 import { taskDueState, type TaskRow } from "@/lib/tasks"
 
@@ -55,7 +56,7 @@ const closedRow = (r: TaskRow) => r.status === "completed" || r.status === "canc
 const rowClass = (r: TaskRow) =>
   taskDueState(r.status, r.dueDate) === "overdue" ? "border-l-2 border-l-destructive bg-destructive/5" : closedRow(r) ? "opacity-75" : ""
 
-export function TaskList({ rows }: { rows: TaskRow[] }) {
+export function TaskList({ rows, onSelect }: { rows: TaskRow[]; onSelect: (id: string) => void }) {
   return (
     <>
       {/* Desktop table */}
@@ -69,6 +70,7 @@ export function TaskList({ rows }: { rows: TaskRow[] }) {
               <th scope="col" className="px-4 py-2.5 font-medium">Due</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Priority</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
+              <th scope="col" className="px-4 py-2.5 font-medium"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -80,6 +82,11 @@ export function TaskList({ rows }: { rows: TaskRow[] }) {
                 <td className="px-4 py-3"><Due row={r} /></td>
                 <td className="px-4 py-3"><TaskPriorityBadge priority={r.priority} /></td>
                 <td className="px-4 py-3"><TaskStatusBadge status={r.status} /></td>
+                <td className="px-4 py-3 text-right">
+                  <Button type="button" variant="outline" size="sm" onClick={() => onSelect(r.id)}>
+                    Details
+                  </Button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -104,6 +111,9 @@ export function TaskList({ rows }: { rows: TaskRow[] }) {
                 </Link>
               )}
             </div>
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onSelect(r.id)}>
+              Details
+            </Button>
           </li>
         ))}
       </ul>
