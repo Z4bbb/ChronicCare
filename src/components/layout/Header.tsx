@@ -1,4 +1,5 @@
-import { Bell, Menu, Search } from "lucide-react"
+import { Menu, Search } from "lucide-react"
+import { NotificationBell } from "@/components/layout/NotificationBell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -22,10 +23,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
         <Input type="search" placeholder="Search patients, tasks…" aria-label="Search" className="bg-card pl-9" />
       </div>
       <div className="ml-auto">
-        <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
-          <Bell />
-          <span className="absolute top-2 right-2 size-2 rounded-full bg-primary ring-2 ring-background" />
-        </Button>
+        <NotificationBell />
       </div>
     </header>
   )

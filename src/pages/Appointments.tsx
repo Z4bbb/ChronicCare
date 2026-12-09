@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useAsyncResult } from "@/hooks/useAsyncResult"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { useOpenRecord } from "@/hooks/useOpenRecord"
 import {
   APPOINTMENTS_PAGE_SIZE,
   APPOINTMENT_ATTENTION,
@@ -51,7 +52,8 @@ export default function Appointments() {
   }
   const [scheduling, setScheduling] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // The open record lives in the URL (?open=<id>); see useOpenRecord for the history behavior.
+  const [selectedId, setSelectedId] = useOpenRecord()
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
   const type = useDebouncedValue(typeInput, SEARCH_DEBOUNCE_MS).trim()
 

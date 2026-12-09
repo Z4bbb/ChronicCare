@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useAsyncResult } from "@/hooks/useAsyncResult"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { useOpenRecord } from "@/hooks/useOpenRecord"
 import { fetchCoordinatorOptions } from "@/lib/patients"
 import { TASKS_PAGE_SIZE, fetchTaskList, parseTaskDue } from "@/lib/tasks"
 
@@ -47,7 +48,8 @@ export default function Tasks() {
   const [attempt, setAttempt] = useState(0)
   const [creating, setCreating] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // The open record lives in the URL (?open=<id>); see useOpenRecord for the history behavior.
+  const [selectedId, setSelectedId] = useOpenRecord()
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
   const patient = useDebouncedValue(patientInput, SEARCH_DEBOUNCE_MS).trim()
 
