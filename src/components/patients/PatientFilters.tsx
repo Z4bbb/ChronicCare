@@ -1,6 +1,6 @@
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { PATIENT_STATUSES, type Option } from "@/lib/patients"
+import { NO_COORDINATOR, PATIENT_STATUSES, type Option } from "@/lib/patients"
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 sm:w-auto"
@@ -56,6 +56,7 @@ export function PatientFilters(p: Props) {
           aria-label="Filter by care coordinator"
         >
           <option value="">All coordinators</option>
+          <option value={NO_COORDINATOR}>No coordinator</option>
           {p.coordinator.options.map((c) => (
             <option key={c.id} value={c.id}>
               {c.label}

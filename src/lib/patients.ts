@@ -4,6 +4,16 @@ export const PATIENTS_PAGE_SIZE = 25
 const MAX_SEARCH_TERMS = 5
 const MAX_SEARCH_LENGTH = 100
 
+/** Coordinator filter value meaning "no active coordinator" (carried in the URL as ?coordinator=none). */
+export const NO_COORDINATOR = "none"
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A coordinator filter from the URL: "none" or an id; anything else is ignored. */
+export function parseCoordinatorParam(raw: string | null): string {
+  return raw === NO_COORDINATOR || (raw !== null && UUID.test(raw)) ? raw : ""
+}
+
 /** Status values verified in the database. Add more only once they are observed there. */
 export const PATIENT_STATUSES = ["active"] as const
 
@@ -137,13 +147,16 @@ function toPatientRow(row: RawPatient): PatientRow {
  */
 export async function fetchPatientDirectory(params: PatientDirectoryParams): Promise<PatientDirectoryResult> {
   const { search, status, conditionId, coordinatorId } = params
+  const noCoordinator = coordinatorId === NO_COORDINATOR
 
   const select = [
     "id, patient_code, first_name, last_name, contact_number, status",
     "patient_conditions(conditions(id, condition_name))",
     "patient_assignments(id, employee:profiles!employee_id(full_name))",
     conditionId && "condition_filter:patient_conditions!inner(condition_id)",
-    coordinatorId && "coordinator_filter:patient_assignments!inner(employee_id, status)",
+    coordinatorId && !noCoordinator && "coordinator_filter:patient_assignments!inner(employee_id, status)",
+    // Left embed + "is null": keeps only patients with no matching (active, not ended) assignment.
+    noCoordinator && "no_coordinator:patient_assignments!left(id)",
   ]
     .filter(Boolean)
     .join(", ")
@@ -157,7 +170,13 @@ export async function fetchPatientDirectory(params: PatientDirectoryParams): Pro
     for (const filter of buildSearchFilters(search)) query = query.or(filter)
     if (status) query = query.eq("status", status)
     if (conditionId) query = query.eq("condition_filter.condition_id", conditionId)
-    if (coordinatorId) {
+    if (noCoordinator) {
+      query = query
+        .eq("status", "active")
+        .eq("no_coordinator.status", "active")
+        .is("no_coordinator.ended_at", null)
+        .is("no_coordinator", null)
+    } else if (coordinatorId) {
       query = query
         .eq("coordinator_filter.status", "active")
         .eq("coordinator_filter.employee_id", coordinatorId)

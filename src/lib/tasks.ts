@@ -1,5 +1,5 @@
 import { manilaDayStart } from "@/lib/appointments"
-import { isValidPlainDate } from "@/lib/datetime"
+import { isValidPlainDate, todayDateKey } from "@/lib/datetime"
 import { buildSearchFilters, one } from "@/lib/patients"
 import { supabase } from "@/lib/supabase"
 
@@ -12,12 +12,18 @@ export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const
 /** Statuses that still need work. */
 export const OPEN_TASK_STATUSES = ["pending", "in_progress"] as const
 
-/** Due-date shortcuts. "overdue" and "upcoming" only consider open tasks. */
+/** Due-date shortcuts. "overdue", "today" and "upcoming" only consider open tasks. */
 export const TASK_DUE_FILTERS = [
   { value: "overdue", label: "Overdue" },
+  { value: "today", label: "Due today" },
   { value: "upcoming", label: "Upcoming" },
   { value: "none", label: "No due date" },
 ] as const
+
+/** A due filter from the URL; anything unsupported is ignored. */
+export function parseTaskDue(raw: string | null): string {
+  return TASK_DUE_FILTERS.some((o) => o.value === raw) ? (raw as string) : ""
+}
 
 export type TaskDueState = "overdue" | "upcoming" | "no_due_date" | "completed" | "cancelled"
 
@@ -154,7 +160,14 @@ export async function fetchTaskList(params: TaskListParams): Promise<TaskListRes
     if (status) query = query.eq("status", status)
     if (priority) query = query.eq("priority", priority)
     if (due === "overdue") query = query.in("status", [...OPEN_TASK_STATUSES]).lt("due_date", nowIso)
-    else if (due === "upcoming") query = query.in("status", [...OPEN_TASK_STATUSES]).gte("due_date", nowIso)
+    else if (due === "today") {
+      // Today is the Manila calendar day, not the browser's.
+      const today = todayDateKey()
+      query = query
+        .in("status", [...OPEN_TASK_STATUSES])
+        .gte("due_date", manilaDayStart(today))
+        .lt("due_date", manilaDayStart(today, 1))
+    } else if (due === "upcoming") query = query.in("status", [...OPEN_TASK_STATUSES]).gte("due_date", nowIso)
     else if (due === "none") query = query.is("due_date", null)
     if (isValidPlainDate(dateFrom)) query = query.gte("due_date", manilaDayStart(dateFrom))
     if (isValidPlainDate(dateTo)) query = query.lt("due_date", manilaDayStart(dateTo, 1))

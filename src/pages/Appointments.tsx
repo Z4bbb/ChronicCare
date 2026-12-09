@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { CalendarPlus, CircleAlert, CircleCheck } from "lucide-react"
 import { useAuth } from "@/auth/useAuth"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
@@ -12,7 +13,12 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useAsyncResult } from "@/hooks/useAsyncResult"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
-import { APPOINTMENTS_PAGE_SIZE, fetchAppointmentList } from "@/lib/appointments"
+import {
+  APPOINTMENTS_PAGE_SIZE,
+  APPOINTMENT_ATTENTION,
+  fetchAppointmentList,
+  parseAppointmentAttention,
+} from "@/lib/appointments"
 import { fetchCoordinatorOptions } from "@/lib/patients"
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -28,6 +34,21 @@ export default function Appointments() {
   const [dateTo, setDateTo] = useState("")
   const [employeeId, setEmployeeId] = useState("")
   const [attempt, setAttempt] = useState(0)
+  // The attention shortcut lives only in the URL (links, refresh and back/forward stay in step).
+  // Unsupported values, or ones the role may not use, are ignored.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const attention = parseAppointmentAttention(searchParams.get("attention"), isManagement)
+  function setAttention(value: string) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value) next.set("attention", value)
+        else next.delete("attention")
+        return next
+      },
+      { replace: true }
+    )
+  }
   const [scheduling, setScheduling] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -43,7 +64,7 @@ export default function Appointments() {
 
   // The page is stored with the filter set it belongs to, so any filter change falls back
   // to page 1 without an effect.
-  const filterKey = JSON.stringify([search, type, status, queryFrom, queryTo, queryEmployee])
+  const filterKey = JSON.stringify([search, type, status, queryFrom, queryTo, queryEmployee, attention])
   const [pageState, setPageState] = useState({ key: filterKey, page: 0 })
   const requestedPage = pageState.key === filterKey ? pageState.page : 0
 
@@ -56,6 +77,7 @@ export default function Appointments() {
       search,
       type,
       employeeId: queryEmployee,
+      attention,
     })
   )
 
@@ -70,9 +92,16 @@ export default function Appointments() {
     status !== "" ||
     dateFrom !== "" ||
     dateTo !== "" ||
-    (isManagement && employeeId !== "")
+    (isManagement && employeeId !== "") ||
+    attention !== ""
   const filtersApplied =
-    search !== "" || type !== "" || status !== "" || queryFrom !== "" || queryTo !== "" || queryEmployee !== ""
+    search !== "" ||
+    type !== "" ||
+    status !== "" ||
+    queryFrom !== "" ||
+    queryTo !== "" ||
+    queryEmployee !== "" ||
+    attention !== ""
   const page = state.status === "ready" ? state.data.page : requestedPage
 
   function clearFilters() {
@@ -82,6 +111,7 @@ export default function Appointments() {
     setDateFrom("")
     setDateTo("")
     setEmployeeId("")
+    setAttention("")
   }
 
   return (
@@ -153,6 +183,11 @@ export default function Appointments() {
               }
             : undefined
         }
+        attention={{
+          value: attention,
+          onChange: setAttention,
+          options: APPOINTMENT_ATTENTION.filter((o) => isManagement || !o.management).map((o) => ({ value: o.value, label: o.label })),
+        }}
         rangeError={rangeInvalid ? "The start date must be on or before the end date." : undefined}
         hasFilters={hasFilters}
         onClear={clearFilters}

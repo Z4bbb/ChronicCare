@@ -1,4 +1,4 @@
-import { isValidPlainDate } from "@/lib/datetime"
+import { isValidPlainDate, todayDateKey } from "@/lib/datetime"
 import { buildSearchFilters, one } from "@/lib/patients"
 import { supabase } from "@/lib/supabase"
 
@@ -7,6 +7,25 @@ const MAX_TYPE_LENGTH = 100
 
 /** Values allowed by the appointments_status_check constraint. */
 export const APPOINTMENT_STATUSES = ["scheduled", "completed", "missed", "cancelled"] as const
+
+/**
+ * Dashboard shortcuts, carried in the URL as ?attention=...
+ *  - past-due:   status scheduled and the time has passed
+ *  - unassigned: status scheduled, in the future, no assigned employee
+ *  - today:      the Manila calendar day, any status (narrow it with the status filter)
+ * "unassigned" is management-only: an employee's RLS view only holds their own appointments.
+ */
+export const APPOINTMENT_ATTENTION = [
+  { value: "past-due", label: "Past due (still scheduled)", management: false },
+  { value: "unassigned", label: "Unassigned upcoming", management: true },
+  { value: "today", label: "Today (any status)", management: false },
+] as const
+
+/** An attention filter from the URL; unsupported or not allowed for the role is ignored. */
+export function parseAppointmentAttention(raw: string | null, isManagement: boolean): string {
+  const found = APPOINTMENT_ATTENTION.find((o) => o.value === raw)
+  return found && (isManagement || !found.management) ? found.value : ""
+}
 
 export interface AppointmentRow {
   id: string
@@ -34,6 +53,8 @@ export interface AppointmentListParams {
   type: string
   /** Management only; "" = any. */
   employeeId: string
+  /** "", "past-due", "unassigned" or "today". */
+  attention: string
 }
 
 export interface AppointmentListResult {
@@ -90,7 +111,7 @@ export function manilaDayStart(dateKey: string, addDays = 0): string {
  * searching, so unsearched lists keep appointments whose patient isn't readable.
  */
 export async function fetchAppointmentList(params: AppointmentListParams): Promise<AppointmentListResult> {
-  const { status, dateFrom, dateTo, search, type, employeeId } = params
+  const { status, dateFrom, dateTo, search, type, employeeId, attention } = params
   const searchFilters = buildSearchFilters(search)
   const typeTerm = type.trim().slice(0, MAX_TYPE_LENGTH)
 
@@ -104,6 +125,14 @@ export async function fetchAppointmentList(params: AppointmentListParams): Promi
     let query = supabase.from("appointments").select(select, { count: "exact" })
 
     if (status) query = query.eq("status", status)
+    if (attention === "past-due") {
+      query = query.eq("status", "scheduled").lt("appointment_date", new Date().toISOString())
+    } else if (attention === "unassigned") {
+      query = query.eq("status", "scheduled").gt("appointment_date", new Date().toISOString()).is("assigned_employee_id", null)
+    } else if (attention === "today") {
+      const today = todayDateKey()
+      query = query.gte("appointment_date", manilaDayStart(today)).lt("appointment_date", manilaDayStart(today, 1))
+    }
     if (isValidPlainDate(dateFrom)) query = query.gte("appointment_date", manilaDayStart(dateFrom))
     if (isValidPlainDate(dateTo)) query = query.lt("appointment_date", manilaDayStart(dateTo, 1))
     if (employeeId) query = query.eq("assigned_employee_id", employeeId)

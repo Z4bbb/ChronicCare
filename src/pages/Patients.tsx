@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { CircleAlert, UserPlus } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/auth/useAuth"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
 import { PageHeader } from "@/components/layout/PageHeader"
@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { usePatientDirectory } from "@/hooks/usePatientDirectory"
 import { usePatientFilterOptions } from "@/hooks/usePatientFilterOptions"
+import { parseCoordinatorParam } from "@/lib/patients"
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -22,7 +23,21 @@ export default function Patients() {
   const [searchInput, setSearchInput] = useState("")
   const [status, setStatus] = useState("")
   const [conditionId, setConditionId] = useState("")
-  const [coordinatorId, setCoordinatorId] = useState("")
+  // The coordinator filter lives only in the URL, so the dashboard link (?coordinator=none), refresh
+  // and back/forward agree with what is shown. Unsupported values are ignored.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const coordinatorId = parseCoordinatorParam(searchParams.get("coordinator"))
+  function setCoordinatorId(value: string) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value) next.set("coordinator", value)
+        else next.delete("coordinator")
+        return next
+      },
+      { replace: true }
+    )
+  }
   const search = useDebouncedValue(searchInput, SEARCH_DEBOUNCE_MS).trim()
 
   // The page is stored with the filter set it belongs to; any filter change

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { CircleAlert, CircleCheck, Plus } from "lucide-react"
 import { useAuth } from "@/auth/useAuth"
 import { MANAGEMENT_ROLES } from "@/auth/roles"
@@ -13,7 +14,7 @@ import { Card } from "@/components/ui/card"
 import { useAsyncResult } from "@/hooks/useAsyncResult"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { fetchCoordinatorOptions } from "@/lib/patients"
-import { TASKS_PAGE_SIZE, fetchTaskList } from "@/lib/tasks"
+import { TASKS_PAGE_SIZE, fetchTaskList, parseTaskDue } from "@/lib/tasks"
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -25,7 +26,21 @@ export default function Tasks() {
   const [patientInput, setPatientInput] = useState("")
   const [status, setStatus] = useState("")
   const [priority, setPriority] = useState("")
-  const [due, setDue] = useState("")
+  // The due filter (including the dashboard shortcuts) lives only in the URL, so links, refresh and
+  // back/forward always agree with what is shown. Unsupported values are ignored.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const due = parseTaskDue(searchParams.get("due"))
+  function setDue(value: string) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value) next.set("due", value)
+        else next.delete("due")
+        return next
+      },
+      { replace: true }
+    )
+  }
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
   const [employeeId, setEmployeeId] = useState("")

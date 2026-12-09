@@ -21,6 +21,8 @@ interface Props {
   onDateToChange: (value: string) => void
   /** Omit for roles that must not see the employee filter. */
   employee?: { value: string; onChange: (value: string) => void; options: Option[] }
+  /** Dashboard shortcuts (kept in the URL by the page). */
+  attention: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }
   rangeError?: string
   hasFilters: boolean
   onClear: () => void
@@ -56,6 +58,19 @@ export function AppointmentFilters(p: Props) {
           {APPOINTMENT_STATUSES.map((s) => (
             <option key={s} value={s}>
               {humanize(s)}
+            </option>
+          ))}
+        </select>
+        <select
+          className={selectClass}
+          value={p.attention.value}
+          onChange={(e) => p.attention.onChange(e.target.value)}
+          aria-label="Filter by attention"
+        >
+          <option value="">No attention filter</option>
+          {p.attention.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
