@@ -1,4 +1,4 @@
-import { AlarmClock, Bell, CalendarClock, ClipboardList, type LucideIcon } from "lucide-react"
+import { AlarmClock, Bell, CalendarClock, ClipboardClock, ClipboardList, TriangleAlert, type LucideIcon } from "lucide-react"
 import { parseOpenId } from "@/lib/openParam"
 import { supabase } from "@/lib/supabase"
 
@@ -136,6 +136,8 @@ const icons: Record<string, LucideIcon> = {
   task_assigned: ClipboardList,
   appointment_assigned: CalendarClock,
   appointment_reminder: AlarmClock,
+  task_due_soon: ClipboardClock,
+  task_overdue: TriangleAlert,
 }
 
 export const notificationIcon = (type: string): LucideIcon => icons[type] ?? Bell
