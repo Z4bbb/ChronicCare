@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase"
  * Head-only exact counts: no rows are transferred, and RLS applies using the
  * signed-in user's session. A null count is treated as a failure, never as 0.
  */
-async function count(
+export async function count(
   query: PromiseLike<{ count: number | null; error: { message: string } | null }>
 ): Promise<number> {
   const { count, error } = await query
@@ -13,7 +13,7 @@ async function count(
   return count
 }
 
-const head = { count: "exact", head: true } as const
+export const head = { count: "exact", head: true } as const
 
 export const dashboardQueries = {
   /** All patients visible under RLS (employees: assigned patients only). */
