@@ -1,0 +1,385 @@
+{
+  "name": "ChronicCare - Daily Follow-up Monitoring",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3c10e0cb-14db-400a-9cc7-27a18157f30f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "appointments",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "69943e11-638c-42d9-bb9b-83907c2a619d",
+      "name": "Get Appointments"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "patients",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d87bcd18-c4f1-410e-9726-7fd896358fef",
+      "name": "Get Patients",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "profiles",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "276c5a32-4da6-4770-b86a-c7da536e73a8",
+      "name": "Get Employees",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\n\nconst appointments = $input.all();\n\nconst now = new Date();\nconst nextSevenDays = new Date(\n  now.getTime() + 7 * 24 * 60 * 60 * 1000\n);\n\nreturn appointments.map(item => {\n  const appointment = item.json;\n  const appointmentDate = new Date(\n    appointment.appointment_date\n  );\n\n  let category = \"other\";\n\n  if (appointment.status === \"missed\") {\n    category = \"missed\";\n  } else if (\n    appointment.status === \"scheduled\" &&\n    appointmentDate < now\n  ) {\n    category = \"overdue\";\n  } else if (\n    appointment.status === \"scheduled\" &&\n    appointmentDate <= nextSevenDays\n  ) {\n    category = \"upcoming\";\n  } else if (appointment.status === \"completed\") {\n    category = \"completed\";\n  } else if (appointment.status === \"cancelled\") {\n    category = \"cancelled\";\n  } else if (appointment.status === \"scheduled\") {\n    category = \"future\";\n  }\n\n  return {\n    json: {\n      ...appointment,\n      follow_up_category: category\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "14da90f4-3a87-46ae-b348-ce3bb473041e",
+      "name": "Classify Appointments"
+    },
+    {
+      "parameters": {
+        "jsCode": "const appointments = $(\"Classify Appointments\").all();\nconst patients = $(\"Get Patients\").all();\nconst profiles = $(\"Get Employees\").all();\n\n// Match patients by ID\nconst patientMap = new Map(\n  patients.map(item => [\n    item.json.id,\n    item.json\n  ])\n);\n\n// Match active employees by ID\nconst employeeMap = new Map(\n  profiles\n    .filter(item =>\n      item.json.role === \"employee\" &&\n      item.json.is_active === true\n    )\n    .map(item => [\n      item.json.id,\n      item.json\n    ])\n);\n\n// Combine all information\nreturn appointments.map(item => {\n  const appointment = item.json;\n\n  const patient = patientMap.get(\n    appointment.patient_id\n  );\n\n  const employee = employeeMap.get(\n    appointment.assigned_employee_id\n  );\n\n  return {\n    json: {\n      ...appointment,\n\n      patient_name: patient\n        ? `${patient.first_name} ${patient.last_name}`\n        : \"Unknown patient\",\n\n      patient_code: patient?.patient_code ?? null,\n\n      patient_status: patient?.status ?? null,\n\n      assigned_employee_name: employee?.full_name ?? \"Unassigned\"\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "a8fc4c8f-1674-4581-84c3-642b6e79736b",
+      "name": "Join Patient Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const appointments = $input.all().map(item => item.json);\n\n// Count appointments by category\nconst categoryCounts = {\n  upcoming: 0,\n  overdue: 0,\n  missed: 0,\n  completed: 0,\n  cancelled: 0,\n  other: 0\n};\n\nconst employeeCounts = {};\n\nfor (const appointment of appointments) {\n  const category = appointment.follow_up_category;\n\n  if (categoryCounts[category] !== undefined) {\n    categoryCounts[category]++;\n  } else {\n    categoryCounts.other++;\n  }\n\n  const employee = appointment.assigned_employee_name || \"Unassigned\";\n\n  employeeCounts[employee] = (employeeCounts[employee] || 0) + 1;\n}\n\n// Prepare a readable report\nconst report = {\n  report_date: new Date().toLocaleDateString(\"en-PH\", {\n    timeZone: \"Asia/Manila\"\n  }),\n\n  total_appointments: appointments.length,\n\n  appointment_categories: categoryCounts,\n\n  employee_workload: employeeCounts,\n\n  appointments: appointments.map(appointment => ({\n    patient_code: appointment.patient_code,\n    appointment_type: appointment.appointment_type,\n    appointment_date: appointment.appointment_date,\n    status: appointment.status,\n    category: appointment.follow_up_category,\n    assigned_employee: appointment.assigned_employee_name\n  }))\n};\n\nreturn [\n  {\n    json: report\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "5a0449cc-a3a2-4ae2-abda-385e13f0d5d9",
+      "name": "Generate Operations Summary"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        1456,
+        -208
+      ],
+      "id": "f448e32c-9714-4444-93b7-f33f7e969365",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\n={{ \n`You are ChronicCare's operations reporting assistant.\n\nAnalyze the following daily appointment operations data.\n\nREPORT DATA:\n${JSON.stringify($json)}\n\nGenerate a concise management analysis using the following sections:\n\nDAILY OVERVIEW\nSummarize the appointment situation, including the total number of appointments and the reporting date.\n\nOPERATIONAL OBSERVATIONS\nExplain the appointment status distribution and coordinator workload. Mention any notable differences, but do not interpret appointment counts as employee performance.\n\nITEMS REQUIRING ATTENTION\nIdentify overdue or missed appointments. If there are none, explicitly state that no overdue or missed appointments were identified.\n\nRECOMMENDATIONS\nProvide up to three practical administrative recommendations based strictly on the data.\n\nRULES:\n- Use only the supplied data.\n- Do not invent events, figures, or patient information.\n- Do not include patient names or personal details.\n- Do not provide medical advice, diagnoses, or treatment recommendations.\n- Keep the analysis concise and professional.\n- Return plain text only.\n- Do not generate HTML, Markdown tables, or JSON.\n- Do not repeat the raw input data.\n`\n}}\n",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1488,
+        0
+      ],
+      "id": "6534f560-1523-40f2-9bab-4859603e660a",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        192
+      ],
+      "id": "069d9e8b-8609-4cb0-9157-051379ad71d8",
+      "name": "DeepSeek Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n\nconst summary = $(\"Generate Operations Summary\").first().json;\n\n// Extract DeepSeek's generated analysis\nconst analysis = $input.first().json.text || \"\";\n\nconst counts = summary.appointment_categories || {};\nconst workload = summary.employee_workload || {};\nconst total = summary.total_appointments || 0;\n\n// Format report date (current format: M/D/YYYY)\nconst dateParts = String(summary.report_date).split(\"/\");\nlet formattedDate = summary.report_date;\n\nif (dateParts.length === 3) {\n  const [month, day, year] = dateParts;\n  const date = new Date(\n    Number(year),\n    Number(month) - 1,\n    Number(day)\n  );\n\n  formattedDate = date.toLocaleDateString(\"en-GB\", {\n    day: \"2-digit\",\n    month: \"long\",\n    year: \"numeric\"\n  });\n}\n\n// Escape dynamic values before inserting into HTML\nconst escapeHtml = (value) =>\n  String(value ?? \"\").replace(/[&<>\"']/g, char => ({\n    \"&\": \"&amp;\",\n    \"<\": \"&lt;\",\n    \">\": \"&gt;\",\n    '\"': \"&quot;\",\n    \"'\": \"&#39;\"\n  })[char]);\n\n// Parse AI-generated sections\nconst sectionNames = [\n  \"DAILY OVERVIEW\",\n  \"OPERATIONAL OBSERVATIONS\",\n  \"ITEMS REQUIRING ATTENTION\",\n  \"RECOMMENDATIONS\"\n];\n\nconst sections = {};\nlet currentSection = null;\n\nfor (const line of analysis.split(/\\r?\\n/)) {\n  const trimmed = line.trim();\n  if (!trimmed) continue;\n\n  const heading = sectionNames.find(\n    name => trimmed.toUpperCase() === name\n  );\n\n  if (heading) {\n    currentSection = heading;\n    sections[currentSection] = [];\n  } else if (currentSection) {\n    sections[currentSection].push(trimmed);\n  }\n}\n\n// Render analysis sections\nconst renderSection = (heading) => {\n  const lines = sections[heading] || [];\n\n  let content;\n\n  if (heading === \"RECOMMENDATIONS\") {\n    const items = lines.map(line =>\n      line.replace(/^\\d+[\\.\\)]\\s*/, \"\")\n    );\n\n    content = `<ol style=\"margin:8px 0;padding-left:22px;\">\n      ${items.map(item =>\n        `<li style=\"padding:4px 0;color:#334155;line-height:1.5;\">${escapeHtml(item)}</li>`\n      ).join(\"\")}\n    </ol>`;\n  } else {\n    content = lines.map(line =>\n      `<p style=\"margin:6px 0;color:#334155;line-height:1.6;\">${escapeHtml(line)}</p>`\n    ).join(\"\");\n  }\n\n  return `\n    <tr>\n      <td style=\"padding:18px 24px;border-bottom:1px solid #e2e8f0;\">\n        <h3 style=\"margin:0 0 8px;color:#1e3a5f;font-size:15px;\">\n          ${escapeHtml(heading)}\n        </h3>\n        ${content || \"<p>No additional information.</p>\"}\n      </td>\n    </tr>\n  `;\n};\n\n// Build appointment status rows\nconst statuses = [\n  [\"Upcoming\", counts.upcoming || 0],\n  [\"Overdue\", counts.overdue || 0],\n  [\"Missed\", counts.missed || 0],\n  [\"Completed\", counts.completed || 0],\n  [\"Cancelled\", counts.cancelled || 0]\n];\n\nconst statusRows = statuses.map(([name, count]) => `\n  <tr>\n    <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;\">\n      ${name}\n    </td>\n    <td align=\"right\" style=\"padding:10px;border-bottom:1px solid #e2e8f0;font-weight:600;\">\n      ${count}\n    </td>\n  </tr>\n`).join(\"\");\n\n// Build coordinator workload rows\nconst workloadRows = Object.entries(workload).map(\n  ([name, count]) => {\n    const percentage = total\n      ? Math.round((count / total) * 100)\n      : 0;\n\n    return `\n      <tr>\n        <td style=\"padding:10px;border-bottom:1px solid #e2e8f0;\">\n          ${escapeHtml(name)}\n        </td>\n        <td align=\"center\" style=\"padding:10px;border-bottom:1px solid #e2e8f0;\">\n          ${count}\n        </td>\n        <td align=\"right\" style=\"padding:10px;border-bottom:1px solid #e2e8f0;\">\n          ${percentage}%\n        </td>\n      </tr>\n    `;\n  }\n).join(\"\");\n\nconst overdue = counts.overdue || 0;\nconst missed = counts.missed || 0;\n\nconst attentionHtml = overdue === 0 && missed === 0\n  ? `<div style=\"padding:14px;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:6px;color:#166534;\">\n       No overdue or missed appointments were identified.\n     </div>`\n  : `<div style=\"padding:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;\">\n       ${overdue} overdue appointment(s) and ${missed} missed appointment(s) require attention.\n     </div>`;\n\n// Build the fixed HTML report\nconst html = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>ChronicCare Daily Operations Report</title>\n</head>\n<body style=\"margin:0;padding:24px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#1e293b;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td align=\"center\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"\n  style=\"max-width:800px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;\">\n\n  <tr>\n    <td style=\"padding:28px 24px;background:#17365d;color:#ffffff;\">\n      <h1 style=\"margin:0;font-size:23px;\">\n        ChronicCare | Daily Operations Report\n      </h1>\n      <p style=\"margin:10px 0 0;font-size:14px;color:#dbeafe;\">\n        ${escapeHtml(formattedDate)}\n      </p>\n      <p style=\"margin:6px 0 0;font-size:13px;color:#dbeafe;\">\n        Appointment monitoring and care coordination overview\n      </p>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:24px;\">\n      <h2 style=\"margin:0 0 16px;font-size:17px;color:#1e3a5f;\">\n        Key Metrics\n      </h2>\n\n      <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n        <tr>\n          <td width=\"25%\" style=\"padding:12px;background:#eff6ff;border:1px solid #dbeafe;\">\n            <div style=\"font-size:12px;color:#475569;\">Total</div>\n            <div style=\"font-size:25px;font-weight:bold;color:#1e3a5f;\">${total}</div>\n          </td>\n          <td width=\"25%\" style=\"padding:12px;background:#eff6ff;border:1px solid #dbeafe;\">\n            <div style=\"font-size:12px;color:#475569;\">Upcoming</div>\n            <div style=\"font-size:25px;font-weight:bold;color:#1d4ed8;\">${counts.upcoming || 0}</div>\n          </td>\n          <td width=\"25%\" style=\"padding:12px;background:#fff7ed;border:1px solid #fed7aa;\">\n            <div style=\"font-size:12px;color:#475569;\">Overdue</div>\n            <div style=\"font-size:25px;font-weight:bold;color:#c2410c;\">${overdue}</div>\n          </td>\n          <td width=\"25%\" style=\"padding:12px;background:#fef2f2;border:1px solid #fecaca;\">\n            <div style=\"font-size:12px;color:#475569;\">Missed</div>\n            <div style=\"font-size:25px;font-weight:bold;color:#b91c1c;\">${missed}</div>\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:0 24px 24px;\">\n      <h2 style=\"margin:0 0 12px;font-size:17px;color:#1e3a5f;\">\n        Appointment Status\n      </h2>\n      <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n        style=\"border-collapse:collapse;font-size:14px;\">\n        <tr style=\"background:#f8fafc;\">\n          <th align=\"left\" style=\"padding:10px;\">Status</th>\n          <th align=\"right\" style=\"padding:10px;\">Count</th>\n        </tr>\n        ${statusRows}\n      </table>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:0 24px 24px;\">\n      <h2 style=\"margin:0 0 12px;font-size:17px;color:#1e3a5f;\">\n        Care Coordinator Workload\n      </h2>\n      <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"\n        style=\"border-collapse:collapse;font-size:14px;\">\n        <tr style=\"background:#f8fafc;\">\n          <th align=\"left\" style=\"padding:10px;\">Coordinator</th>\n          <th align=\"center\" style=\"padding:10px;\">Appointments</th>\n          <th align=\"right\" style=\"padding:10px;\">Share</th>\n        </tr>\n        ${workloadRows}\n      </table>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:0 24px 24px;\">\n      <h2 style=\"margin:0 0 12px;font-size:17px;color:#1e3a5f;\">\n        Attention Required\n      </h2>\n      ${attentionHtml}\n    </td>\n  </tr>\n\n  ${sectionNames.map(renderSection).join(\"\")}\n\n  <tr>\n    <td style=\"padding:18px 24px;background:#f8fafc;text-align:center;\">\n      <p style=\"margin:0;font-size:12px;color:#64748b;\">\n        Automatically generated by ChronicCare\n      </p>\n      <p style=\"margin:5px 0 0;font-size:11px;color:#94a3b8;\">\n        Internal operational report. For administrative use only.\n      </p>\n    </td>\n  </tr>\n\n</table>\n</td>\n</tr>\n</table>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    ...summary,\n    report_html: html,\n    ai_analysis: analysis\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        0
+      ],
+      "id": "5f7400ee-31e1-4ae6-8f84-0f571f4cd711",
+      "name": "Build HTML Report"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/YOUR-WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  \"content\": `📊 **ChronicCare | Daily Operations Report**\n📅 Report Date: ${$json.report_date}\n\n**Appointment Overview**\n• Total Appointments: ${$json.total_appointments}\n• Upcoming: ${$json.appointment_categories.upcoming}\n• Overdue: ${$json.appointment_categories.overdue}\n• Missed: ${$json.appointment_categories.missed}\n• Completed: ${$json.appointment_categories.completed}\n• Cancelled: ${$json.appointment_categories.cancelled}\n\n**Care Coordinator Workload**\n${Object.entries($json.employee_workload).map(([name, count]) => `• ${name}: ${count} appointments`).join('\\n')}\n\n**Attention Required**\n${$json.appointment_categories.overdue === 0 && $json.appointment_categories.missed === 0\n  ? '✅ No overdue or missed appointments identified.'\n  : '⚠️ There are appointments requiring attention. Please review the operations report.'}\n\n_Automatically generated by ChronicCare_`\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2032,
+        80
+      ],
+      "id": "c046d84a-f0ad-4a4a-86d4-fb82207b7b7a",
+      "name": "Send Discord Notification"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ba3a6df7-fc23-4316-a970-85f7a5e9a37a",
+              "leftValue": "={{ $json.appointment_categories.overdue + $json.appointment_categories.missed }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -96
+      ],
+      "id": "409ba20c-dda1-42c1-a1d8-a76e45d6dccd",
+      "name": "Check Attention Required"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/YOUR-WEBHOOK",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ \"⚠️ ChronicCare | Appointment Attention Alert\\n\" +\n\"Report Date: \" + $json.report_date + \"\\n\\n\" +\n\"Overdue appointments: \" + $json.appointment_categories.overdue + \"\\n\" +\n\"Missed appointments: \" + $json.appointment_categories.missed + \"\\n\\n\" +\n\"Please review the appointment records in ChronicCare and follow up as appropriate.\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2272,
+        -128
+      ],
+      "id": "d0c330a8-7f7d-42a2-8cc3-641f14a59b46",
+      "name": "Send Attention Alert"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Appointments": {
+      "main": [
+        [
+          {
+            "node": "Classify Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patients": {
+      "main": [
+        [
+          {
+            "node": "Get Employees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Appointments": {
+      "main": [
+        [
+          {
+            "node": "Get Patients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join Patient Data": {
+      "main": [
+        [
+          {
+            "node": "Generate Operations Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Employees": {
+      "main": [
+        [
+          {
+            "node": "Join Patient Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Operations Summary": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Report": {
+      "main": [
+        [
+          {
+            "node": "Check Attention Required",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Discord Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Attention Required": {
+      "main": [
+        [
+          {
+            "node": "Send Attention Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

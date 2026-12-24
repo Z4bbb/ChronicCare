@@ -7,7 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run --project unit",
+    "test:stack": "node tests/stack.mjs start",
+    "test:stack:stop": "node tests/stack.mjs stop",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test --reporter=list",
+    "test:all": "node tests/run-all.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -25,6 +32,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -37,6 +45,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

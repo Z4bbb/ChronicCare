@@ -39,7 +39,7 @@ flowchart TD
     class ai aiStep
 ```
 
-Yellow is the only step where an AI is used. Green steps run inside PostgreSQL. Grey steps run in n8n, whose workflows are not in this repository yet.
+Yellow is the only step where an AI is used. Green steps run inside PostgreSQL. Grey steps run in n8n, from the files in [`workflows`](workflows).
 
 **The ideas behind it**
 
@@ -78,19 +78,26 @@ The pictures show the real app on a local database filled with sample data.
 
 ## What was tested
 
-Checked by hand on 25 December 2026, against a local Supabase with invented data:
+112 automated tests, last run on 25 December 2026. All passed:
 
-| | Result |
+| | What it covers |
 |---|---|
-| All 10 migrations on an empty database | Applied without errors |
-| Reading eight tables without signing in | Refused for all eight |
-| An employee with 8 of the 24 patients | Saw those 8 and no others |
-| An employee trying to register a patient, schedule an appointment, create a task or edit a task's title | All refused by the database |
-| An employee cancelling an appointment, or marking a future one missed, through the API | Refused |
-| A manager changing a role, and an owner editing a profile directly | Refused |
-| Both reminder functions run twice in a row | Reminders created the first time, none the second |
+| Logic (21 tests) | Manila dates and time, report periods, search, form checks, which actions each role is offered |
+| Database (68) | All 11 migrations on an empty database, then every role through the real API: what each one sees and may not change, logging, notifications, reminders, changes arriving at the same moment |
+| n8n workflows (10) | Sorting and counting, what is sent to DeepSeek and Discord, an empty or odd AI answer, no secrets in the files. One more test in the database set sends the reminder workflow's real requests |
+| Browser (13) | Every screen as owner, manager and employee, signing in, a failed request, and the main tasks from registering a patient to completing a task |
 
-**There are no automated tests in this repository.** These checks cover the main access rules, not every screen or every combination. The n8n workflows and the AI analysis were not part of them.
+They found two faults, both fixed in this repository: deactivated employees could still read their patients and notifications through the API, and the daily workflow asked the database for the same lists once per appointment instead of once.
+
+**What they do not show.** DeepSeek and Discord are replaced by stand-ins, and the workflow steps run in a small imitation of n8n, so the quality of the AI's writing and the real delivery are not tested. Not every combination of filters and forms is covered in the browser.
+
+With Docker Desktop, the Supabase CLI and Google Chrome, run everything with:
+
+```powershell
+npm run test:all
+```
+
+It starts its own database beside any you already use, fills it with invented people and removes it at the end. It refuses to run against a database that is not on your computer. `npm test` runs only the tests that need no database.
 
 ## Try it
 
@@ -134,7 +141,7 @@ npm run dev
 
 Add colleagues the same way, with the role `manager` or `employee`.
 
-**Reminders** need something to call `generate_appointment_reminders()` and `generate_task_reminders()` every hour with the service role key. In the original setup an n8n workflow does this. The **daily analysis** is a second n8n workflow and needs a DeepSeek API key and a Discord webhook. Neither workflow is in this repository yet. The app itself works without them.
+**Reminders** need something to call `generate_appointment_reminders()` and `generate_task_reminders()` every hour with the service role key. Import [`workflows/reminders.json`](workflows/reminders.json) into n8n for this. The **daily analysis** is [`workflows/daily-report.json`](workflows/daily-report.json) and also needs a DeepSeek API key and a Discord webhook. Both files hold placeholders such as `YOUR-PROJECT` where your own values go, and the credentials must be chosen again after importing. The app itself works without them.
 
 | Command | |
 |---|---|
@@ -142,6 +149,8 @@ Add colleagues the same way, with the role `manager` or `employee`.
 | `npm run build` | Check the types and build into `dist/` |
 | `npm run preview` | Serve the build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the tests that need no database |
+| `npm run test:all` | Run every check and test |
 
 ## Known limitations
 
@@ -162,8 +171,9 @@ Add colleagues the same way, with the role `manager` or `employee`.
 | App | React, TypeScript, Vite, React Router |
 | Look | Tailwind CSS, shadcn, Base UI, Lucide icons, Recharts |
 | Database, sign-in and API | Supabase (PostgreSQL 17) |
-| Reminders and daily report | n8n, set up separately |
+| Reminders and daily report | n8n |
 | AI analysis | DeepSeek |
+| Tests | Vitest, Playwright |
 | Daily report messages | Discord |
 
 ## Where things are
@@ -175,6 +185,8 @@ Add colleagues the same way, with the role `manager` or `employee`.
 | [`src/lib`](src/lib) | Every query and change sent to Supabase |
 | [`src/auth`](src/auth) | Sign-in, roles and protected pages |
 | [`supabase/migrations`](supabase/migrations) | The database: tables, access rules, functions and triggers |
+| [`workflows`](workflows) | The two n8n workflows, without keys |
+| [`tests`](tests) | All automated tests |
 
 The migrations are the best place to learn the rules. Most start with a comment on what they do and why, and stop with an error if the resulting permissions are not as intended.
 
