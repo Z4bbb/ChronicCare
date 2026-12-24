@@ -101,7 +101,7 @@ It starts its own database beside any you already use, fills it with invented pe
 
 ## Try it
 
-You need Node.js 20.19 or later (22.12 or later on version 22), Docker Desktop and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). In PowerShell:
+You need Node.js 22.13 or later on version 22, or version 24, Docker Desktop and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). In PowerShell:
 
 ```powershell
 git clone https://github.com/Z4bbb/ChronicCare.git
@@ -141,7 +141,7 @@ npm run dev
 
 Add colleagues the same way, with the role `manager` or `employee`.
 
-**Reminders** need something to call `generate_appointment_reminders()` and `generate_task_reminders()` every hour with the service role key. Import [`workflows/reminders.json`](workflows/reminders.json) into n8n for this. The **daily analysis** is [`workflows/daily-report.json`](workflows/daily-report.json) and also needs a DeepSeek API key and a Discord webhook. Both files hold placeholders such as `YOUR-PROJECT` where your own values go, and the credentials must be chosen again after importing. The app itself works without them.
+**Reminders** need something to call `generate_appointment_reminders()` and `generate_task_reminders()` every hour with the service role key. Import [`workflows/reminders.json`](workflows/reminders.json) into n8n for this. The **daily analysis** is [`workflows/daily-report.json`](workflows/daily-report.json) and also needs a DeepSeek API key and a Discord webhook. Both files hold placeholders such as `YOUR-PROJECT` where your own values go, and the credentials must be chosen again after importing. Set the n8n time zone to `Asia/Manila`, or the daily report runs at 8:00 somewhere else. The app itself works without them.
 
 | Command | |
 |---|---|
@@ -158,6 +158,7 @@ Add colleagues the same way, with the role `manager` or `employee`.
 - The search box in the header is not connected yet. The search on each list works.
 - Notifications appear only inside the app. No email or SMS is sent to employees.
 - The AI analysis is written into the daily report inside n8n, but not delivered yet. The Discord messages carry only the counts.
+- When someone signs out and another person signs in on the same tab, the app opens the page that was left. They see only their own data.
 - The unread count refreshes about once a minute, not instantly.
 - Dates and times are always shown in Manila time.
 - Appointments have no length, so overlapping ones are not detected.
@@ -194,4 +195,8 @@ The migrations are the best place to learn the rules. Most start with a comment 
 
 The browser only gets the public anon key. The service role key must never go in a `VITE_` variable, because those are built into the app. `.env.local` is ignored by git.
 
-For the daily analysis, DeepSeek receives appointment counts and, for each appointment, the patient code, type, date, status and the assigned employee's name. Patient names, contact details, conditions and notes are not sent.
+In n8n, keep the service role key and the Discord webhook in credentials rather than in the workflow steps, and never commit an export that contains them.
+
+Deactivating an account ends its access to patients, work and notifications at once, even in a session that is already open.
+
+For the daily analysis, DeepSeek receives appointment counts and, for each appointment, the patient code, type, date, status and the assigned employee's name. Patient names, contact details, conditions and notes are not sent. Discord receives the counts and each employee's name with their number of appointments.
